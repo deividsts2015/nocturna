@@ -84,6 +84,18 @@
                     android:textAllCaps="false"
                     android:textColor="@color/ink"
                     android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/playerNote"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="center"
+                    android:fontFamily="monospace"
+                    android:gravity="center"
+                    android:padding="16dp"
+                    android:text="Bloqueei uma página de aposta. Toca em assistir de novo."
+                    android:textColor="@color/muted"
+                    android:visibility="gone" />
             </br.nocturna.app.ScreenFrame>
 
             <LinearLayout

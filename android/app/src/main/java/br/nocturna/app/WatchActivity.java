@@ -9,6 +9,7 @@ import android.view.WindowManager;
 import android.webkit.CookieManager;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
@@ -21,6 +22,7 @@ import androidx.mediarouter.app.MediaRouteButton;
 import androidx.mediarouter.media.MediaControlIntent;
 import androidx.mediarouter.media.MediaRouteSelector;
 
+import java.io.ByteArrayInputStream;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
@@ -90,6 +92,8 @@ public class WatchActivity extends AppCompatActivity {
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
         settings.setMediaPlaybackRequiresUserGesture(false);
+        settings.setJavaScriptCanOpenWindowsAutomatically(false);
+        settings.setSupportMultipleWindows(false);
         settings.setUserAgentString("Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36");
         CookieManager cookies = CookieManager.getInstance();
         cookies.setAcceptCookie(true);
@@ -114,28 +118,46 @@ public class WatchActivity extends AppCompatActivity {
             public void onHideCustomView() {
                 hideCustomView();
             }
+
+            @Override
+            public boolean onCreateWindow(WebView view, boolean isDialog, boolean isUserGesture, android.os.Message resultMsg) {
+                return false;
+            }
         });
         player.setWebViewClient(new WebViewClient() {
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 String host = request.getUrl().getHost();
-                return host != null && host.contains("investidor");
+                if (blocked(host)) {
+                    if (request.isForMainFrame()) nextPlayer();
+                    return true;
+                }
+                return false;
+            }
+
+            @Override
+            public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
+                if (blocked(request.getUrl().getHost())) {
+                    return new WebResourceResponse("text/plain", "utf-8", new ByteArrayInputStream(new byte[0]));
+                }
+                return null;
             }
 
             @Override
             public void onPageFinished(WebView view, String url) {
-                if (urlIndex >= urls.size() || !url.startsWith(urls.get(urlIndex))) return;
-                if (checked == urlIndex) return;
+                if (player == null || url == null || !url.startsWith("http")) return;
+                if (urlIndex >= urls.size() || checked == urlIndex) return;
                 int ticket = urlIndex;
                 checked = ticket;
-                view.postDelayed(() -> {
-                    if (player == null || ticket != urlIndex) return;
-                    player.evaluateJavascript(
-                            "(function(){var t=((document.body&&document.body.innerText)||'').toLowerCase();return t.indexOf('media not found')>=0||t.indexOf('video not found')>=0;})()",
-                            result -> {
-                                if ("true".equals(result)) nextPlayer();
-                            });
-                }, 1600);
+                view.evaluateJavascript(
+                        "(function(){var t=((document.body&&document.body.innerText)||'').toLowerCase();"
+                                + "var ad=t.indexOf('bónus')>=0||t.indexOf('bonus de boas')>=0||t.indexOf('boas-vindas')>=0||t.indexOf('já tens uma conta')>=0;"
+                                + "var missing=t.indexOf('media not found')>=0||t.indexOf('video not found')>=0;"
+                                + "return ad?'ad':missing?'missing':'ok';})()",
+                        result -> {
+                            if (ticket != urlIndex) return;
+                            if ("\"ad\"".equals(result) || "\"missing\"".equals(result)) nextPlayer();
+                        });
             }
 
             @Override
@@ -333,14 +355,23 @@ public class WatchActivity extends AppCompatActivity {
         if (urls.isEmpty()) return;
         playing = true;
         player.setVisibility(View.VISIBLE);
+        findViewById(R.id.playerNote).setVisibility(View.GONE);
         findViewById(R.id.play).setVisibility(View.GONE);
         player.loadUrl(urls.get(0));
         Last.save(this, title, season, episode);
     }
 
     private void nextPlayer() {
+        if (player == null) return;
         int next = urlIndex + 1;
-        if (next >= urls.size() || player == null) return;
+        if (next >= urls.size()) {
+            player.loadUrl("about:blank");
+            player.setVisibility(View.GONE);
+            findViewById(R.id.playerNote).setVisibility(View.VISIBLE);
+            findViewById(R.id.play).setVisibility(View.VISIBLE);
+            playing = false;
+            return;
+        }
         urlIndex = next;
         checked = -1;
         player.loadUrl(urls.get(urlIndex));
@@ -363,13 +394,31 @@ public class WatchActivity extends AppCompatActivity {
         String buzz = series
                 ? "https://vidsrc.buzz/embed/tv/" + id + "/" + season + "/" + episode
                 : "https://vidsrc.buzz/embed/movie/" + id;
-        if (subtitle.isEmpty()) {
-            list.add(vidlink);
-            list.add(buzz);
-        } else {
-            list.add(buzz + "?ds_lang=" + subtitle);
-            list.add(vidlink);
-        }
+        list.add(vidlink);
+        list.add(buzz);
+    }
+
+    private static boolean blocked(String host) {
+        if (host == null) return false;
+        String name = host.toLowerCase();
+        return name.contains("investidor")
+                || name.contains("unfortunatelyejectinflected")
+                || name.contains("betano")
+                || name.contains("betclic")
+                || name.contains("solverde")
+                || name.contains("pokerstars")
+                || name.contains("betway")
+                || name.contains("1xbet")
+                || name.contains("casino")
+                || name.contains("poker")
+                || name.contains("apostas")
+                || name.contains("doubleclick")
+                || name.contains("googlesyndication")
+                || name.contains("popads")
+                || name.contains("adsterra")
+                || name.contains("exoclick")
+                || name.contains("propellerads")
+                || name.contains("clickadu");
     }
 
     private void hidePlayer() {
