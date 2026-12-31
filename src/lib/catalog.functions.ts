@@ -50,16 +50,17 @@ function asItem(raw: unknown, aba: Aba): CatalogItem | null {
   const embed = typeof row.embed === "string" ? row.embed : "";
   const fromEmbed = embed.split("/").pop()?.split("?")[0] ?? "";
   const embedId = /^(tt\d+|\d+)$/.test(fromEmbed) ? fromEmbed : "";
-  const movie = !(row.type === "tv" || aba !== "filmes");
-  const id = (movie && embedId) || tmdbId || imdbId || embedId;
+  const movieEmbed = /\/filme\/|\/movie\//.test(embed);
+  const seriesEmbed = /\/serie\/|\/tv\//.test(embed);
+  const tv = seriesEmbed || (row.type === "tv" && !movieEmbed);
+  const id = tmdbId || imdbId || embedId;
   if (!id) return null;
-  const media = row.type === "tv" || aba !== "filmes" ? "tv" : "movie";
   const badge =
     row.is_dorama === true || aba === "doramas"
       ? "Dorama"
       : row.is_anime === true || aba === "animes"
         ? "Anime"
-        : media === "tv"
+        : tv
           ? "Série"
           : "Filme";
   const images = row.images as { poster?: unknown } | undefined;
@@ -81,7 +82,7 @@ function asItem(raw: unknown, aba: Aba): CatalogItem | null {
   }
   return {
     id,
-    media: badge === "Filme" ? "movie" : "tv",
+    media: tv ? "tv" : "movie",
     badge,
     title: pickTitle(row.title),
     year,

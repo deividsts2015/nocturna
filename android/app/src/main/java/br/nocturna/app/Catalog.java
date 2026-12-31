@@ -51,14 +51,17 @@ public final class Catalog {
         String fromEmbed = idFromEmbed(embed);
         boolean anime = row.optBoolean("is_anime") || "anime".equals(aba);
         boolean dorama = row.optBoolean("is_dorama") || "dorama".equals(aba);
-        boolean tv = "tv".equals(row.optString("type")) || !"movie".equals(aba);
+        boolean movieEmbed = embed.contains("/filme/") || embed.contains("/movie/");
+        boolean seriesEmbed = embed.contains("/serie/") || embed.contains("/tv/");
+        boolean tv = seriesEmbed || ("tv".equals(row.optString("type")) && !movieEmbed);
+        if (!tv && !movieEmbed && !"movie".equals(row.optString("type"))) tv = "tv".equals(aba);
         String badge = dorama ? "Dorama" : anime ? "Anime" : tv ? "Série" : "Filme";
         String tmdbId = tmdb != null && tmdb.matches("\\d+") ? tmdb : "";
         String imdbId = imdb != null && imdb.matches("tt\\d+") ? imdb : "";
         String id = !tmdbId.isEmpty() ? tmdbId : !imdbId.isEmpty() ? imdbId : fromEmbed == null ? "" : fromEmbed;
         String alt = !id.equals(imdbId) && !imdbId.isEmpty() ? imdbId : !id.equals(tmdbId) && !tmdbId.isEmpty() ? tmdbId : "";
         if (id.isEmpty()) return null;
-        int seasons = Math.max(0, row.optInt("season_count", 0));
+        int seasons = tv ? Math.max(0, row.optInt("season_count", 0)) : 0;
         String poster = "";
         JSONObject images = row.optJSONObject("images");
         if (images != null) {
@@ -72,7 +75,7 @@ public final class Catalog {
         else year = "";
         double vote = row.optDouble("vote_average", 0);
         String rating = vote > 0 ? String.format(java.util.Locale.US, "%.1f", vote).replace('.', ',') : "";
-        String media = "Filme".equals(badge) ? "movie" : "tv";
+        String media = tv ? "tv" : "movie";
         return new Title(id, alt, badge, titleOf(row.opt("title")), year, poster, host, rating, media, seasons);
     }
 

@@ -144,7 +144,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
                 android:fontFamily="monospace"
-                android:text="No vídeo: CC muda a legenda, o ícone de faixas muda o áudio."
+                android:text="No vídeo: CC muda a legenda. PT pede a legenda em português."
                 android:textColor="@color/muted"
                 android:textSize="11sp" />
 

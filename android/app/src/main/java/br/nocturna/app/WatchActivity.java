@@ -39,7 +39,7 @@ public class WatchActivity extends AppCompatActivity {
     private View customView;
     private WebChromeClient.CustomViewCallback customCallback;
     private boolean expanded;
-    private String subtitle = "";
+    private String subtitle = "pt";
     private int seasonCap;
     private int[] perSeason;
     private final List<String> urls = new ArrayList<>();
@@ -152,7 +152,7 @@ public class WatchActivity extends AppCompatActivity {
                 view.evaluateJavascript(
                         "(function(){var t=((document.body&&document.body.innerText)||'').toLowerCase();"
                                 + "var ad=t.indexOf('bónus')>=0||t.indexOf('bonus de boas')>=0||t.indexOf('boas-vindas')>=0||t.indexOf('já tens uma conta')>=0;"
-                                + "var missing=t.indexOf('media not found')>=0||t.indexOf('video not found')>=0;"
+                                + "var missing=t.indexOf('media not found')>=0||t.indexOf('video not found')>=0||t.indexOf('episode is not available')>=0||t.indexOf('couldn\\'t find this content')>=0;"
                                 + "return ad?'ad':missing?'missing':'ok';})()",
                         result -> {
                             if (ticket != urlIndex) return;
@@ -388,14 +388,20 @@ public class WatchActivity extends AppCompatActivity {
         String id = URLEncoder.encode(raw == null ? "" : raw, StandardCharsets.UTF_8);
         if (id.isEmpty()) return;
         boolean series = "tv".equals(title.media);
+        String lang = subtitle.isEmpty() ? "" : "?ds_lang=" + subtitle;
+        String src = series
+                ? "https://vidsrc.sh/embed/tv/" + id + "/" + season + "/" + episode + lang
+                : "https://vidsrc.sh/embed/movie/" + id + lang;
         String vidlink = series
                 ? "https://vidlink.pro/tv/" + id + "/" + season + "/" + episode
                 : "https://vidlink.pro/movie/" + id;
-        String buzz = series
-                ? "https://vidsrc.buzz/embed/tv/" + id + "/" + season + "/" + episode
-                : "https://vidsrc.buzz/embed/movie/" + id;
-        list.add(vidlink);
-        list.add(buzz);
+        if (subtitle.isEmpty()) {
+            list.add(vidlink);
+            list.add(src);
+        } else {
+            list.add(src);
+            list.add(vidlink);
+        }
     }
 
     private static boolean blocked(String host) {
