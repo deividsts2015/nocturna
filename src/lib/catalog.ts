@@ -50,19 +50,19 @@ export function safeEmbedUrl(raw: string | null | undefined): string | null {
   }
 }
 
-export function moviePlayUrl(id: string, host: CatalogItem["host"] = "myembed.shop"): string {
-  return `https://${host}/filme/${encodeURIComponent(id)}`;
+export function moviePlayUrl(id: string, _host: CatalogItem["host"] = "myembed.shop"): string {
+  return `https://vidsrc.sh/embed/movie/${encodeURIComponent(id)}`;
 }
 
 export function seriesPlayUrl(
   id: string,
   season: number,
   episode: number,
-  host: CatalogItem["host"] = "myembed.shop",
+  _host: CatalogItem["host"] = "myembed.shop",
 ): string {
   const s = Math.min(99, Math.max(1, Math.trunc(season) || 1));
   const e = Math.min(99, Math.max(1, Math.trunc(episode) || 1));
-  return `https://${host}/serie/${encodeURIComponent(id)}/${s}/${e}`;
+  return `https://vidsrc.sh/embed/tv/${encodeURIComponent(id)}/${s}/${e}`;
 }
 
 export type LastSession = {

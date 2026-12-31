@@ -4,9 +4,12 @@ import android.content.Context;
 import android.content.Intent;
 import android.os.Bundle;
 import android.view.View;
+import android.webkit.CookieManager;
 import android.webkit.WebChromeClient;
+import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
+import android.webkit.WebViewClient;
 import android.widget.TextView;
 
 import androidx.appcompat.app.AppCompatActivity;
@@ -60,7 +63,18 @@ public class WatchActivity extends AppCompatActivity {
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
         settings.setMediaPlaybackRequiresUserGesture(false);
+        settings.setUserAgentString("Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36");
+        CookieManager cookies = CookieManager.getInstance();
+        cookies.setAcceptCookie(true);
+        cookies.setAcceptThirdPartyCookies(player, true);
         player.setWebChromeClient(new WebChromeClient());
+        player.setWebViewClient(new WebViewClient() {
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+                String host = request.getUrl().getHost();
+                return host != null && host.contains("investidor");
+            }
+        });
         player.setBackgroundColor(0xFF050806);
 
         findViewById(R.id.back).setOnClickListener(view -> finish());
@@ -117,9 +131,9 @@ public class WatchActivity extends AppCompatActivity {
     private String playUrl() {
         String id = URLEncoder.encode(title.id == null ? "" : title.id, StandardCharsets.UTF_8);
         if ("tv".equals(title.media)) {
-            return "https://" + title.host + "/serie/" + id + "/" + season + "/" + episode;
+            return "https://vidsrc.sh/embed/tv/" + id + "/" + season + "/" + episode;
         }
-        return "https://" + title.host + "/filme/" + id;
+        return "https://vidsrc.sh/embed/movie/" + id;
     }
 
     private static String safeHost(String host) {

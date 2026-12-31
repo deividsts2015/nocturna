@@ -623,7 +623,7 @@ export function posterUrl(path: string, size: "w342" | "w780" | "w1280" = "w342"
 }
 
 export function embedSrc(id: string): string {
-  return `https://myembed.shop/filme/${id}`;
+  return `https://vidsrc.sh/embed/movie/${encodeURIComponent(id)}`;
 }
 
 export function formatRating(rating: number): string {
