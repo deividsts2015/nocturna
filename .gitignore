@@ -12,3 +12,5 @@ attachments/
 .env
 .env.*
 .node_modules.lock
+
+android/build/
