@@ -1,0 +1,98 @@
+package br.nocturna.app;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.util.ArrayList;
+import java.util.List;
+
+public final class Catalog {
+    public final List<Title> items = new ArrayList<>();
+    public int page = 1;
+    public int totalPages = 1;
+    public int total;
+    public String error;
+
+    public static Catalog load(String type, int page, String query) {
+        Catalog pageResult = new Catalog();
+        pageResult.page = page;
+        String raw = new CatalogBridge().browse(type, String.valueOf(page), query);
+        try {
+            JSONObject payload = new JSONObject(raw);
+            if (payload.optBoolean("success", true) == false || payload.has("error") && payload.optJSONArray("results") == null) {
+                pageResult.error = "Não foi possível carregar o catálogo.";
+            }
+            JSONArray rows = payload.optJSONArray("results");
+            if (rows != null) {
+                for (int i = 0; i < rows.length(); i++) {
+                    Title title = map(rows.optJSONObject(i), type);
+                    if (title != null) pageResult.items.add(title);
+                }
+            }
+            pageResult.totalPages = Math.max(1, payload.optInt("total_pages", 1));
+            pageResult.total = payload.optInt("total_results", pageResult.items.size());
+            if (payload.optBoolean("success", true) == false) {
+                pageResult.error = "Não foi possível carregar o catálogo.";
+            }
+        } catch (Exception exception) {
+            pageResult.error = "Não foi possível carregar o catálogo.";
+        }
+        return pageResult;
+    }
+
+    private static Title map(JSONObject row, String aba) {
+        if (row == null || row.optBoolean("is_adult")) return null;
+        String tmdb = text(row, "tmdb_id");
+        String imdb = text(row, "imdb_id");
+        JSONObject external = row.optJSONObject("external_ids");
+        if (tmdb == null && external != null) tmdb = text(external, "tmdb");
+        if (imdb == null && external != null) imdb = text(external, "imdb");
+        String id = tmdb != null && tmdb.matches("\\d+") ? tmdb : imdb != null && imdb.matches("tt\\d+") ? imdb : "";
+        if (id.isEmpty()) return null;
+        boolean anime = row.optBoolean("is_anime") || "anime".equals(aba);
+        boolean dorama = row.optBoolean("is_dorama") || "dorama".equals(aba);
+        boolean tv = "tv".equals(row.optString("type")) || !"movie".equals(aba);
+        String badge = dorama ? "Dorama" : anime ? "Anime" : tv ? "Série" : "Filme";
+        String poster = "";
+        JSONObject images = row.optJSONObject("images");
+        if (images != null) {
+            String path = images.optString("poster", "");
+            if (path.startsWith("/")) poster = "https://image.tmdb.org/t/p/w342" + path;
+        }
+        String host = "myembed.shop";
+        String embed = row.optString("embed", "");
+        if (embed.contains("myembed.biz")) host = "myembed.biz";
+        String year = row.optString("release_date", "");
+        if (year.length() >= 4) year = year.substring(0, 4);
+        else year = "";
+        double vote = row.optDouble("vote_average", 0);
+        String rating = vote > 0 ? String.format(java.util.Locale.US, "%.1f", vote).replace('.', ',') : "";
+        String media = "Filme".equals(badge) ? "movie" : "tv";
+        return new Title(id, badge, titleOf(row.opt("title")), year, poster, host, rating, media);
+    }
+
+    private static String titleOf(Object value) {
+        if (value instanceof String && !((String) value).trim().isEmpty()) return ((String) value).trim();
+        if (!(value instanceof JSONObject)) return "Sem título";
+        JSONObject object = (JSONObject) value;
+        for (String key : new String[]{"pt", "pt-BR", "en"}) {
+            String text = object.optString(key, "").trim();
+            if (!text.isEmpty()) return text;
+        }
+        JSONArray names = object.names();
+        if (names == null) return "Sem título";
+        for (int i = 0; i < names.length(); i++) {
+            String text = object.optString(names.optString(i), "").trim();
+            if (!text.isEmpty()) return text;
+        }
+        return "Sem título";
+    }
+
+    private static String text(JSONObject object, String key) {
+        if (object == null || object.isNull(key)) return null;
+        Object value = object.opt(key);
+        if (value instanceof Number) return String.valueOf(((Number) value).longValue());
+        String text = String.valueOf(value).trim();
+        return text.isEmpty() || "null".equals(text) ? null : text;
+    }
+}
