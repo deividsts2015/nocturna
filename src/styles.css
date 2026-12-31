@@ -1,17 +1,18 @@
 @import "tailwindcss";
 
 @theme {
-  --color-bg: #100e0c;
-  --color-surface: #1c1814;
-  --color-raised: #27221c;
-  --color-fg: #f6f0e6;
-  --color-muted: #a89b8c;
-  --color-line: #3a322b;
-  --color-stamp: #e23b2f;
-  --color-stamp-ink: #fff6f1;
-  --color-screen: #070605;
-  --font-sans: "Outfit", system-ui, sans-serif;
-  --font-display: "Fraunces", Georgia, serif;
+  --color-bg: #050806;
+  --color-surface: #0c1410;
+  --color-raised: #122018;
+  --color-fg: #e7ffef;
+  --color-muted: #8fb39a;
+  --color-line: #1e3a2c;
+  --color-stamp: #3dff8a;
+  --color-stamp-ink: #041208;
+  --color-screen: #020403;
+  --font-sans: "Sora", system-ui, sans-serif;
+  --font-display: "Sora", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
 }
 
 @layer base {
@@ -25,7 +26,9 @@
     min-height: 100vh;
     overflow-x: hidden;
     font-family: var(--font-sans);
-    background: var(--color-bg);
+    background:
+      radial-gradient(ellipse 80% 40% at 50% -10%, color-mix(in srgb, var(--color-stamp) 16%, transparent), transparent 60%),
+      var(--color-bg);
     color: var(--color-fg);
     line-height: 1.5;
   }
@@ -41,6 +44,10 @@
   p {
     text-wrap: pretty;
   }
+  :focus-visible {
+    outline: 2px solid var(--color-stamp);
+    outline-offset: 2px;
+  }
 }
 
 .ticket {
@@ -49,7 +56,8 @@
   overflow: hidden;
   border: 1px solid var(--color-line);
   border-radius: 1rem;
-  background: var(--color-surface);
+  background: color-mix(in srgb, var(--color-surface) 92%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-stamp) 12%, transparent);
 }
 
 .ticket-main {
@@ -62,18 +70,18 @@
   justify-content: space-between;
   gap: 0.75rem;
   padding: 0.7rem 1rem;
-  background:
-    radial-gradient(circle at 0 0, transparent 0.45rem, var(--color-stamp) 0.48rem) left top / 1rem 100% repeat-y,
-    var(--color-stamp);
-  color: var(--color-stamp-ink);
+  background: var(--color-raised);
+  color: var(--color-stamp);
+  border-top: 1px solid var(--color-line);
 }
 
 .ticket-score {
-  font-family: var(--font-display);
+  font-family: var(--font-mono);
   font-size: 1.75rem;
-  font-weight: 650;
+  font-weight: 500;
   line-height: 1;
   font-variant-numeric: tabular-nums;
+  text-shadow: 0 0 16px color-mix(in srgb, var(--color-stamp) 55%, transparent);
 }
 
 @media (min-width: 640px) {
@@ -90,9 +98,8 @@
     justify-content: center;
     min-width: 6.75rem;
     text-align: center;
-    background:
-      radial-gradient(circle at 0 0, transparent 0.45rem, var(--color-stamp) 0.48rem) left top / 100% 0.85rem repeat-x,
-      var(--color-stamp);
+    border-top: 0;
+    border-left: 1px solid var(--color-line);
   }
 }
 
@@ -103,6 +110,7 @@
   border: 1px solid var(--color-line);
   border-radius: 0.9rem;
   background: var(--color-screen);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--color-stamp) 18%, transparent);
 }
 
 .screen-start {
@@ -111,12 +119,29 @@
   place-items: center;
   padding: 0;
   color: var(--color-stamp-ink);
+  transition: border-color 180ms ease, box-shadow 180ms ease;
+}
+
+.screen-start:hover,
+.screen-start:focus-visible {
+  border-color: var(--color-stamp);
+  box-shadow: 0 0 28px color-mix(in srgb, var(--color-stamp) 28%, transparent);
 }
 
 .screen-shade {
   position: absolute;
   inset: 0;
-  background: color-mix(in srgb, var(--color-screen) 45%, transparent);
+  background: color-mix(in srgb, var(--color-screen) 42%, transparent);
+}
+
+.play-pill {
+  box-shadow: 0 0 22px color-mix(in srgb, var(--color-stamp) 45%, transparent);
+  transition: transform 150ms ease, box-shadow 180ms ease;
+}
+
+.screen-start:hover .play-pill,
+.screen-start:focus-visible .play-pill {
+  box-shadow: 0 0 32px color-mix(in srgb, var(--color-stamp) 70%, transparent);
 }
 
 .screen iframe {
@@ -136,7 +161,7 @@
   background: linear-gradient(
     to top,
     var(--color-bg) 0%,
-    color-mix(in srgb, var(--color-bg) 55%, transparent) 42%,
+    color-mix(in srgb, var(--color-bg) 72%, transparent) 48%,
     transparent 100%
   );
 }
@@ -153,8 +178,186 @@
   display: none;
 }
 
+.frame {
+  transition: transform 180ms ease;
+}
+
+.frame:hover,
+.frame:focus-visible {
+  transform: translateY(-3px);
+}
+
+.frame .poster-ratio {
+  border: 1px solid var(--color-line);
+  transition: border-color 180ms ease, box-shadow 180ms ease;
+}
+
+.frame:hover .poster-ratio,
+.frame:focus-visible .poster-ratio {
+  border-color: var(--color-stamp);
+  box-shadow: 0 0 22px color-mix(in srgb, var(--color-stamp) 32%, transparent);
+}
+
+.poster-img {
+  transition: transform 220ms ease;
+}
+
+.frame:hover .poster-img,
+.frame:focus-visible .poster-img {
+  transform: scale(1.045);
+}
+
+.tab {
+  height: 2.75rem;
+  flex-shrink: 0;
+  border-radius: 999px;
+  border: 1px solid var(--color-line);
+  background: var(--color-surface);
+  padding: 0 1rem;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-fg);
+  transition: border-color 160ms ease, background 160ms ease, color 160ms ease, box-shadow 160ms ease, scale 150ms ease;
+}
+
+.tab:active {
+  scale: 0.96;
+}
+
+.tab-on {
+  border-color: var(--color-stamp);
+  background: var(--color-stamp);
+  color: var(--color-stamp-ink);
+  box-shadow: 0 0 18px color-mix(in srgb, var(--color-stamp) 40%, transparent);
+}
+
+.field {
+  height: 2.75rem;
+  width: 100%;
+  border-radius: 999px;
+  border: 1px solid var(--color-line);
+  background: color-mix(in srgb, var(--color-surface) 88%, transparent);
+  padding-right: 1rem;
+  padding-left: 2.5rem;
+  font-family: var(--font-mono);
+  font-size: 0.95rem;
+  color: var(--color-fg);
+  outline: none;
+  caret-color: var(--color-stamp);
+  transition: border-color 160ms ease, box-shadow 160ms ease;
+}
+
+.field::placeholder {
+  color: var(--color-muted);
+}
+
+.field:focus {
+  border-color: var(--color-stamp);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-stamp) 22%, transparent);
+}
+
+.tap {
+  transition: scale 150ms ease, box-shadow 160ms ease, border-color 160ms ease;
+}
+
+.tap:active:not(:disabled) {
+  scale: 0.96;
+}
+
+.live {
+  width: 0.45rem;
+  height: 0.45rem;
+  flex-shrink: 0;
+  border-radius: 999px;
+  background: var(--color-stamp);
+  box-shadow: 0 0 8px var(--color-stamp);
+}
+
+.id-link {
+  display: flex;
+  height: 3.5rem;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 1.25rem;
+  border-radius: 1rem;
+  border: 1px solid var(--color-stamp);
+  background: var(--color-raised);
+  padding: 0 1rem;
+  color: var(--color-fg);
+  box-shadow: 0 0 18px color-mix(in srgb, var(--color-stamp) 28%, transparent);
+}
+
+.num {
+  display: block;
+  margin-top: 0.25rem;
+  height: 2.75rem;
+  width: 6rem;
+  border-radius: 0.75rem;
+  border: 1px solid var(--color-line);
+  background: var(--color-surface);
+  padding: 0 0.75rem;
+  font-family: var(--font-mono);
+  font-size: 1rem;
+  color: var(--color-fg);
+  caret-color: var(--color-stamp);
+  outline: none;
+}
+
+.num:focus {
+  border-color: var(--color-stamp);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-stamp) 22%, transparent);
+}
+
+.link-row {
+  display: flex;
+  height: 2.75rem;
+  align-items: center;
+  justify-content: space-between;
+  border-radius: 999px;
+  border: 1px solid var(--color-line);
+  background: var(--color-surface);
+  padding: 0 1rem;
+  font-size: 0.875rem;
+  color: var(--color-fg);
+  transition: border-color 160ms ease, box-shadow 160ms ease;
+}
+
+.link-row:hover,
+.link-row:focus-visible {
+  border-color: var(--color-stamp);
+  box-shadow: 0 0 16px color-mix(in srgb, var(--color-stamp) 25%, transparent);
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .poster-img {
+  .poster-img,
+  .frame,
+  .tab,
+  .tap,
+  .play-pill,
+  .screen-start,
+  .link-row,
+  .field {
     transition: none;
+  }
+  .frame:hover,
+  .frame:focus-visible,
+  .tab:active,
+  .tap:active:not(:disabled) {
+    transform: none;
+    scale: 1;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .live {
+    animation: nocturna-pulse 1.8s ease-in-out infinite;
+  }
+}
+
+@keyframes nocturna-pulse {
+  50% {
+    opacity: 0.35;
   }
 }

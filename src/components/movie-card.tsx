@@ -7,7 +7,7 @@ export function MovieCard({ movie }: { movie: Movie }) {
     <Link
       to="/filme/$id"
       params={{ id: String(movie.tmdbId) }}
-      className="group block min-w-0"
+      className="frame group block min-w-0"
     >
       <div className="poster-ratio relative overflow-hidden rounded-2xl bg-raised">
         <img
@@ -16,7 +16,7 @@ export function MovieCard({ movie }: { movie: Movie }) {
           className="poster-img h-full w-full object-cover transition duration-200 group-hover:scale-105"
         />
         {opening && (
-          <span className="absolute top-2 left-2 rounded-full bg-stamp px-2 py-1 text-xs font-medium text-stamp-ink">
+          <span className="absolute top-2 left-2 rounded-full bg-stamp px-2 py-1 font-mono text-xs font-medium tracking-wide text-stamp-ink uppercase">
             Abertura
           </span>
         )}

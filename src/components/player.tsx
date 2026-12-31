@@ -26,7 +26,7 @@ export function Player({
       <button type="button" className="screen screen-start w-full" onClick={() => setOpen(true)}>
         {still && <img src={still} alt="" className="absolute inset-0 h-full w-full object-cover" />}
         <span className="screen-shade" aria-hidden="true" />
-        <span className="relative z-10 inline-flex h-12 items-center gap-2 rounded-full bg-stamp px-5 font-medium text-stamp-ink">
+        <span className="play-pill tap relative z-10 inline-flex h-12 items-center gap-2 rounded-full bg-stamp px-5 font-medium text-stamp-ink">
           <Play className="size-5" aria-hidden="true" />
           Assistir sessão
         </span>

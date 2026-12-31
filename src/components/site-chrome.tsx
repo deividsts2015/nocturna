@@ -30,11 +30,11 @@ export function SiteHeader() {
   }
 
   return (
-    <header className="sticky top-0 z-30 border-b border-line bg-bg">
-      <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-3">
+    <header className="sticky top-0 z-30 border-b border-line bg-bg/90 backdrop-blur-md">
+      <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 pt-3">
         <Link to="/" search={{ q: "", aba: "filmes" }} className="shrink-0 leading-none" aria-label="Nocturna, início">
-          <span className="block font-display text-2xl font-semibold tracking-tight text-fg">Nocturna</span>
-          <span className="mt-0.5 block text-xs uppercase tracking-widest text-muted">Sessões</span>
+          <span className="block font-mono text-xl font-medium tracking-tight text-stamp">NOCTURNA</span>
+          <span className="mt-0.5 block font-mono text-xs tracking-widest text-muted uppercase">sessões</span>
         </Link>
         <form
           className="min-w-0 flex-1"
@@ -47,7 +47,7 @@ export function SiteHeader() {
           <label className="relative block">
             <span className="sr-only">Buscar no catálogo</span>
             <Search
-              className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted"
+              className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-stamp"
               aria-hidden="true"
             />
             <input
@@ -57,8 +57,8 @@ export function SiteHeader() {
                 setDraft(next);
                 commit(next);
               }}
-              placeholder="Filme, série, anime…"
-              className="h-11 w-full rounded-full border border-line bg-surface pr-4 pl-10 text-base text-fg outline-none placeholder:text-muted focus:border-stamp"
+              placeholder="filme, série, anime…"
+              className="field"
               onFocus={() => {
                 editing.current = true;
               }}
@@ -71,6 +71,12 @@ export function SiteHeader() {
             />
           </label>
         </form>
+      </div>
+      <div className="mx-auto flex max-w-6xl items-center gap-2 px-4 pt-2 pb-2 font-mono text-xs tracking-wide text-muted uppercase">
+        <span className="live" aria-hidden="true" />
+        <span>link ativo</span>
+        <span className="text-stamp">/</span>
+        <span>{aba}</span>
       </div>
     </header>
   );
@@ -86,7 +92,7 @@ export function SiteFooter() {
       <a
         href="/Nocturna.apk"
         download="Nocturna.apk"
-        className="mt-4 inline-flex h-11 items-center rounded-full bg-stamp px-4 text-sm font-medium text-stamp-ink"
+        className="tap mt-4 inline-flex h-11 items-center rounded-full bg-stamp px-4 font-mono text-xs font-medium tracking-wide text-stamp-ink uppercase"
       >
         Baixar o APK
       </a>

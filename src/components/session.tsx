@@ -28,7 +28,7 @@ export function Session({
       <div className="relative mx-auto flex max-w-6xl flex-col gap-4 px-4 pt-5">
         <div className="ticket">
           <div className="ticket-main">
-            <p className="text-xs font-medium tracking-widest text-stamp uppercase">{kicker}</p>
+            <p className="font-mono text-xs font-medium tracking-widest text-stamp uppercase">{kicker}</p>
             <h1 className="mt-1 font-display text-4xl leading-none font-semibold tracking-tight text-fg sm:text-5xl">
               {title}
             </h1>

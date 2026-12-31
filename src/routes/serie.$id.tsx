@@ -61,7 +61,7 @@ function SeriePage() {
       <section className="mx-auto flex max-w-6xl flex-col gap-4 px-4 pt-2">
         <div className="ticket">
           <div className="ticket-main">
-            <p className="text-xs font-medium tracking-widest text-stamp uppercase">Série</p>
+            <p className="font-mono text-xs font-medium tracking-widest text-stamp uppercase">Série</p>
             <h1 className="mt-1 font-display text-4xl leading-none font-semibold tracking-tight text-fg">
               {title}
             </h1>
@@ -92,7 +92,7 @@ function SeriePage() {
               value={season}
               onChange={(event) => setSeason(event.target.value)}
               inputMode="numeric"
-              className="mt-1 block h-11 w-24 rounded-xl border border-line bg-surface px-3 text-base text-fg"
+              className="num"
             />
           </label>
           <label className="text-sm text-muted">
@@ -101,10 +101,10 @@ function SeriePage() {
               value={episode}
               onChange={(event) => setEpisode(event.target.value)}
               inputMode="numeric"
-              className="mt-1 block h-11 w-24 rounded-xl border border-line bg-surface px-3 text-base text-fg"
+              className="num"
             />
           </label>
-          <button type="submit" className="h-11 rounded-full bg-stamp px-5 text-sm font-medium text-stamp-ink">
+          <button type="submit" className="tap h-11 rounded-full bg-stamp px-5 font-mono text-xs font-medium tracking-wide text-stamp-ink uppercase">
             Abrir episódio
           </button>
         </form>

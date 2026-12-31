@@ -13,12 +13,12 @@ export function CatalogCard({ item }: { item: CatalogItem }) {
             Sem pôster
           </span>
         )}
-        <span className="absolute top-2 left-2 rounded-full bg-stamp px-2 py-1 text-xs font-medium text-stamp-ink">
+        <span className="absolute top-2 left-2 rounded-full bg-stamp px-2 py-1 font-mono text-xs font-medium tracking-wide text-stamp-ink uppercase">
           {item.badge}
         </span>
       </div>
       <p className="mt-2 font-display text-base leading-tight text-fg">{item.title}</p>
-      <p className="mt-0.5 text-sm text-muted tabular-nums">
+      <p className="mt-0.5 font-mono text-xs text-muted tabular-nums">
         {item.year || "—"}
         {rating ? ` · ${rating}` : ""}
       </p>
@@ -31,7 +31,7 @@ export function CatalogCard({ item }: { item: CatalogItem }) {
         to="/serie/$id"
         params={{ id: item.id }}
         search={{ t: 1, e: 1, n: item.title, h: item.host }}
-        className="group block min-w-0"
+        className="frame group block min-w-0"
       >
         {inner}
       </Link>
@@ -39,7 +39,7 @@ export function CatalogCard({ item }: { item: CatalogItem }) {
   }
 
   return (
-    <Link to="/filme/$id" params={{ id: item.id }} className="group block min-w-0">
+    <Link to="/filme/$id" params={{ id: item.id }} className="frame group block min-w-0">
       {inner}
     </Link>
   );

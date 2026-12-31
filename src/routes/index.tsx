@@ -83,7 +83,7 @@ function Home() {
               to="/serie/$id"
               params={{ id: lastPlayId }}
               search={{ t: 1, e: 1, n: lastMovie?.title ?? "", h: "myembed.shop" }}
-              className="flex h-11 items-center justify-between rounded-full border border-line bg-surface px-4 text-sm text-fg"
+              className="link-row"
             >
               <span>Continuar sessão</span>
               <span className="truncate pl-3 text-muted">{lastMovie?.title ?? lastPlayId}</span>
@@ -92,7 +92,7 @@ function Home() {
             <Link
               to="/filme/$id"
               params={{ id: lastPlayId }}
-              className="flex h-11 items-center justify-between rounded-full border border-line bg-surface px-4 text-sm text-fg"
+              className="link-row"
             >
               <span>Continuar sessão</span>
               <span className="truncate pl-3 text-muted">{lastMovie?.title ?? lastPlayId}</span>
@@ -106,7 +106,7 @@ function Home() {
           <h2 id="cartaz" className="font-display text-3xl font-semibold tracking-tight text-fg">
             {searching ? "Resultados" : "Em cartaz"}
           </h2>
-          <p className="text-sm text-muted tabular-nums">{first.error ? "—" : totalLabel}</p>
+          <p className="font-mono text-xs text-stamp tabular-nums">{first.error ? "—" : totalLabel}</p>
         </div>
         <div className="chip-row mb-5" role="tablist" aria-label="Tipo de catálogo">
           {ABAS.map((tab) => {
@@ -120,11 +120,7 @@ function Home() {
                 onClick={() => {
                   void navigate({ search: { q, aba: tab }, replace: true, resetScroll: false });
                 }}
-                className={
-                  active
-                    ? "h-11 shrink-0 rounded-full bg-stamp px-4 text-sm font-medium text-stamp-ink"
-                    : "h-11 shrink-0 rounded-full border border-line bg-surface px-4 text-sm text-fg"
-                }
+                className={active ? "tab tab-on" : "tab"}
               >
                 {abaLabel(tab)}
               </button>
@@ -144,7 +140,7 @@ function Home() {
           <Link
             to="/filme/$id"
             params={{ id: typedId }}
-            className="mb-5 flex h-14 items-center justify-between rounded-2xl border border-line bg-raised px-4 text-fg"
+            className="id-link tap"
           >
             <span>Abrir este ID como filme</span>
             <span className="font-medium tabular-nums">{typedId}</span>
@@ -176,7 +172,7 @@ function Home() {
                 type="button"
                 onClick={() => void loadMore()}
                 disabled={loading}
-                className="mt-6 h-12 w-full rounded-full border border-line bg-surface text-sm font-medium text-fg disabled:opacity-60"
+                className="tap mt-6 h-12 w-full rounded-full border border-stamp bg-surface font-mono text-xs tracking-wide text-stamp uppercase disabled:opacity-60"
               >
                 {loading ? "Carregando…" : `Carregar mais · ${page} de ${first.totalPages}`}
               </button>
