@@ -39,7 +39,7 @@ public class WatchActivity extends AppCompatActivity {
     private View customView;
     private WebChromeClient.CustomViewCallback customCallback;
     private boolean expanded;
-    private String subtitle = "pt";
+    private String subtitle = "";
     private int seasonCap;
     private int[] perSeason;
     private final List<String> urls = new ArrayList<>();
@@ -128,11 +128,8 @@ public class WatchActivity extends AppCompatActivity {
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 String host = request.getUrl().getHost();
-                if (blocked(host)) {
-                    if (request.isForMainFrame()) nextPlayer();
-                    return true;
-                }
-                return false;
+                if (request.isForMainFrame() && !playerHost(host)) return true;
+                return blocked(host);
             }
 
             @Override
@@ -163,6 +160,11 @@ public class WatchActivity extends AppCompatActivity {
             @Override
             public void onReceivedHttpError(WebView view, WebResourceRequest request, android.webkit.WebResourceResponse errorResponse) {
                 if (request.isForMainFrame() && errorResponse.getStatusCode() >= 400) nextPlayer();
+            }
+
+            @Override
+            public void onReceivedError(WebView view, WebResourceRequest request, android.webkit.WebResourceError error) {
+                if (request.isForMainFrame()) nextPlayer();
             }
         });
         player.setBackgroundColor(0xFF050806);
@@ -388,26 +390,20 @@ public class WatchActivity extends AppCompatActivity {
         String id = URLEncoder.encode(raw == null ? "" : raw, StandardCharsets.UTF_8);
         if (id.isEmpty()) return;
         boolean series = "tv".equals(title.media);
-        String lang = subtitle.isEmpty() ? "" : "?ds_lang=" + subtitle;
-        String src = series
-                ? "https://vidsrc.sh/embed/tv/" + id + "/" + season + "/" + episode + lang
-                : "https://vidsrc.sh/embed/movie/" + id + lang;
-        String vidlink = series
+        list.add(series
                 ? "https://vidlink.pro/tv/" + id + "/" + season + "/" + episode
-                : "https://vidlink.pro/movie/" + id;
-        if (subtitle.isEmpty()) {
-            list.add(vidlink);
-            list.add(src);
-        } else {
-            list.add(src);
-            list.add(vidlink);
-        }
+                : "https://vidlink.pro/movie/" + id);
+    }
+
+    private static boolean playerHost(String host) {
+        return host != null && (host.endsWith("vidlink.pro") || host.endsWith("vidsrc.sh"));
     }
 
     private static boolean blocked(String host) {
         if (host == null) return false;
         String name = host.toLowerCase();
         return name.contains("investidor")
+                || name.contains("playhere")
                 || name.contains("unfortunatelyejectinflected")
                 || name.contains("betano")
                 || name.contains("betclic")
