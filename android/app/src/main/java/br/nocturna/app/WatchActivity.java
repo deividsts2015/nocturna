@@ -17,6 +17,9 @@ import android.widget.FrameLayout;
 import android.widget.TextView;
 
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.mediarouter.app.MediaRouteButton;
+import androidx.mediarouter.media.MediaControlIntent;
+import androidx.mediarouter.media.MediaRouteSelector;
 
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
@@ -34,7 +37,9 @@ public class WatchActivity extends AppCompatActivity {
     private View customView;
     private WebChromeClient.CustomViewCallback customCallback;
     private boolean expanded;
-    private String subtitle = "pt";
+    private String subtitle = "";
+    private int seasonCap;
+    private int[] perSeason;
     private final List<String> urls = new ArrayList<>();
     private int urlIndex;
     private int checked = -1;
@@ -49,6 +54,8 @@ public class WatchActivity extends AppCompatActivity {
         intent.putExtra("host", title.host);
         intent.putExtra("rating", title.rating);
         intent.putExtra("media", title.media);
+        intent.putExtra("alt", title.alt);
+        intent.putExtra("seasons", title.seasons);
         intent.putExtra("season", season);
         intent.putExtra("episode", episode);
         return intent;
@@ -61,15 +68,18 @@ public class WatchActivity extends AppCompatActivity {
         Intent source = getIntent();
         title = new Title(
                 source.getStringExtra("id"),
+                source.getStringExtra("alt"),
                 source.getStringExtra("badge"),
                 source.getStringExtra("title"),
                 source.getStringExtra("year"),
                 source.getStringExtra("poster"),
                 safeHost(source.getStringExtra("host")),
                 source.getStringExtra("rating"),
-                "tv".equals(source.getStringExtra("media")) ? "tv" : "movie");
+                "tv".equals(source.getStringExtra("media")) ? "tv" : "movie",
+                source.getIntExtra("seasons", 0));
         season = clamp(source.getIntExtra("season", 1));
         episode = clamp(source.getIntExtra("episode", 1));
+        seasonCap = title.seasons;
 
         ((TextView) findViewById(R.id.badge)).setText(title.badge == null ? "" : title.badge);
         ((TextView) findViewById(R.id.title)).setText(title.title);
@@ -139,7 +149,11 @@ public class WatchActivity extends AppCompatActivity {
         findViewById(R.id.play).setOnClickListener(view -> play());
         findViewById(R.id.fullButton).setOnClickListener(view -> setExpanded(!expanded));
         findViewById(R.id.nextButton).setOnClickListener(view -> nextEpisode());
-        findViewById(R.id.castButton).setOnClickListener(view -> castToTv());
+        MediaRouteButton cast = findViewById(R.id.castButton);
+        cast.setRouteSelector(new MediaRouteSelector.Builder()
+                .addControlCategory(MediaControlIntent.CATEGORY_LIVE_VIDEO)
+                .addControlCategory(MediaControlIntent.CATEGORY_REMOTE_PLAYBACK)
+                .build());
         findViewById(R.id.subOff).setOnClickListener(view -> chooseSub(""));
         findViewById(R.id.subPt).setOnClickListener(view -> chooseSub("pt"));
         findViewById(R.id.subEn).setOnClickListener(view -> chooseSub("en"));
@@ -153,6 +167,26 @@ public class WatchActivity extends AppCompatActivity {
         findViewById(R.id.nextButton).setVisibility(series ? View.VISIBLE : View.GONE);
         paintMeta();
         paintSubs();
+        if (series) loadBounds();
+    }
+
+    private void loadBounds() {
+        String name = title.title;
+        String imdb = title.id != null && title.id.startsWith("tt") ? title.id : title.alt;
+        new Thread(() -> {
+            int[] counts = Episodes.counts(name, imdb);
+            runOnUiThread(() -> {
+                int previousSeason = season;
+                int previousEpisode = episode;
+                perSeason = counts;
+                int guard = maxSeason();
+                if (season > guard) season = guard;
+                int episodes = maxEpisode();
+                if (episode > episodes) episode = episodes;
+                paintMeta();
+                if (playing && (season != previousSeason || episode != previousEpisode)) play();
+            });
+        }).start();
     }
 
     private void chooseSub(String code) {
@@ -176,37 +210,64 @@ public class WatchActivity extends AppCompatActivity {
     }
 
     private void nextEpisode() {
-        episode = clamp(episode + 1);
+        if (episode < maxEpisode()) episode += 1;
+        else if (season < maxSeason()) {
+            season += 1;
+            episode = 1;
+        } else return;
         paintMeta();
         Last.save(this, title, season, episode);
         if (playing) play();
     }
 
     private void changeSeason(int delta) {
-        season = clamp(season + delta);
+        season = Math.min(maxSeason(), Math.max(1, season + delta));
+        if (episode > maxEpisode()) episode = maxEpisode();
         paintMeta();
         Last.save(this, title, season, episode);
         if (playing) play();
-        else hidePlayer();
     }
 
     private void changeEpisode(int delta) {
-        episode = clamp(episode + delta);
+        episode = Math.min(maxEpisode(), Math.max(1, episode + delta));
         paintMeta();
         Last.save(this, title, season, episode);
         if (playing) play();
-        else hidePlayer();
     }
 
-    private void castToTv() {
-        try {
-            startActivity(new Intent("android.settings.CAST_SETTINGS"));
-        } catch (Exception first) {
-            try {
-                startActivity(new Intent("android.settings.WIFI_DISPLAY_SETTINGS"));
-            } catch (Exception ignored) {
-            }
+    private int maxSeason() {
+        int fromList = perSeason == null ? 0 : perSeason.length - 1;
+        if (fromList > 0 && seasonCap > 0) return Math.max(1, Math.min(fromList, seasonCap));
+        if (fromList > 0) return fromList;
+        if (seasonCap > 0) return seasonCap;
+        return 1;
+    }
+
+    private int maxEpisode() {
+        if (perSeason != null && season > 0 && season < perSeason.length && perSeason[season] > 0) {
+            return perSeason[season];
         }
+        return perSeason == null ? 1 : 1;
+    }
+
+    private void paintMeta() {
+        String meta = "tv".equals(title.media)
+                ? "Temporada " + season + " de " + maxSeason() + " · Episódio " + episode + " de " + maxEpisode()
+                : title.year == null || title.year.isEmpty() ? "" : title.year;
+        ((TextView) findViewById(R.id.meta)).setText(meta);
+        ((TextView) findViewById(R.id.seasonValue)).setText(String.valueOf(season));
+        ((TextView) findViewById(R.id.episodeValue)).setText(String.valueOf(episode));
+        enable(R.id.seasonDown, season > 1);
+        enable(R.id.seasonUp, season < maxSeason());
+        enable(R.id.episodeDown, episode > 1);
+        enable(R.id.episodeUp, episode < maxEpisode());
+        enable(R.id.nextButton, episode < maxEpisode() || season < maxSeason());
+    }
+
+    private void enable(int id, boolean on) {
+        View view = findViewById(id);
+        view.setEnabled(on);
+        view.setAlpha(on ? 1f : 0.35f);
     }
 
     private void setExpanded(boolean on) {
@@ -264,15 +325,6 @@ public class WatchActivity extends AppCompatActivity {
         super.onBackPressed();
     }
 
-    private void paintMeta() {
-        String meta = "tv".equals(title.media)
-                ? "Temporada " + season + " · Episódio " + episode
-                : title.year == null || title.year.isEmpty() ? "" : title.year;
-        ((TextView) findViewById(R.id.meta)).setText(meta);
-        ((TextView) findViewById(R.id.seasonValue)).setText(String.valueOf(season));
-        ((TextView) findViewById(R.id.episodeValue)).setText(String.valueOf(episode));
-    }
-
     private void play() {
         urls.clear();
         urls.addAll(candidates());
@@ -295,23 +347,29 @@ public class WatchActivity extends AppCompatActivity {
     }
 
     private List<String> candidates() {
-        String id = URLEncoder.encode(title.id == null ? "" : title.id, StandardCharsets.UTF_8);
         List<String> list = new ArrayList<>();
-        if ("tv".equals(title.media)) {
-            if (id.matches("\\d+")) list.add("https://vidlink.pro/tv/" + id + "/" + season + "/" + episode + options());
-            list.add("https://vidsrc.buzz/embed/tv/" + id + "/" + season + "/" + episode + options());
-            if (!id.matches("\\d+")) list.add("https://vidlink.pro/tv/" + id + "/" + season + "/" + episode + options());
-        } else {
-            list.add("https://vidlink.pro/movie/" + id + options());
-            list.add("https://vidsrc.buzz/embed/movie/" + id + options());
-        }
+        addPlayer(list, title.id);
+        if (title.alt != null && !title.alt.isEmpty() && !title.alt.equals(title.id)) addPlayer(list, title.alt);
         return list;
     }
 
-    private String options() {
-        String query = "?player=jw&nextbutton=true&autoplay=true&icons=vid&primaryColor=3DFF8A&iconColor=3DFF8A&title=false";
-        if (!subtitle.isEmpty()) query += "&ds_lang=" + subtitle;
-        return query;
+    private void addPlayer(List<String> list, String raw) {
+        String id = URLEncoder.encode(raw == null ? "" : raw, StandardCharsets.UTF_8);
+        if (id.isEmpty()) return;
+        boolean series = "tv".equals(title.media);
+        String vidlink = series
+                ? "https://vidlink.pro/tv/" + id + "/" + season + "/" + episode
+                : "https://vidlink.pro/movie/" + id;
+        String buzz = series
+                ? "https://vidsrc.buzz/embed/tv/" + id + "/" + season + "/" + episode
+                : "https://vidsrc.buzz/embed/movie/" + id;
+        if (subtitle.isEmpty()) {
+            list.add(vidlink);
+            list.add(buzz);
+        } else {
+            list.add(buzz + "?ds_lang=" + subtitle);
+            list.add(vidlink);
+        }
     }
 
     private void hidePlayer() {

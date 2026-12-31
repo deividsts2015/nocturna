@@ -18,6 +18,8 @@ public final class Last {
             payload.put("host", title.host);
             payload.put("rating", title.rating);
             payload.put("media", title.media);
+            payload.put("alt", title.alt);
+            payload.put("seasons", title.seasons);
             payload.put("season", season);
             payload.put("episode", episode);
             context.getSharedPreferences("nocturna", Context.MODE_PRIVATE)
@@ -37,13 +39,15 @@ public final class Last {
             if (id.isEmpty() || "550".equals(id)) return null;
             return new Title(
                     id,
+                    payload.optString("alt", ""),
                     payload.optString("badge", "Filme"),
                     payload.optString("title", id),
                     payload.optString("year", ""),
                     payload.optString("poster", ""),
                     payload.optString("host", "myembed.shop"),
                     payload.optString("rating", ""),
-                    payload.optString("media", "movie"));
+                    payload.optString("media", "movie"),
+                    payload.optInt("seasons", 0));
         } catch (Exception exception) {
             return null;
         }
