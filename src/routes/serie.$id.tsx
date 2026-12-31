@@ -1,8 +1,8 @@
 import { createFileRoute, stripSearchParams } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { BackToBill } from "@/components/session";
 import { Player } from "@/components/player";
-import { seriesPlayUrl } from "@/lib/catalog";
+import { readLast, saveLast, seriesPlayUrl } from "@/lib/catalog";
 import { isEmbedId } from "@/lib/movies";
 
 type SerieSearch = { t: number; e: number; n: string; h: "myembed.shop" | "myembed.biz" };
@@ -33,18 +33,21 @@ function SeriePage() {
   const { id } = Route.useParams();
   const { t, e, n, h } = Route.useSearch();
   const navigate = Route.useNavigate();
-  const [season, setSeason] = useState(String(t));
-  const [episode, setEpisode] = useState(String(e));
   const title = n || `Série ${id}`;
 
   useEffect(() => {
-    setSeason(String(t));
-    setEpisode(String(e));
-  }, [t, e]);
-
-  useEffect(() => {
-    if (isEmbedId(id)) localStorage.setItem("nocturna:last", `s:${id}`);
-  }, [id]);
+    if (!isEmbedId(id)) return;
+    const previous = readLast();
+    saveLast({
+      id,
+      media: "tv",
+      title: n,
+      poster: previous?.id === id ? previous.poster : "",
+      host: h,
+      season: t,
+      episode: e,
+    });
+  }, [id, t, e, n, h]);
 
   if (!isEmbedId(id)) {
     return (
@@ -56,7 +59,7 @@ function SeriePage() {
   }
 
   return (
-    <main className="pb-8">
+    <main className="view-in pb-8">
       <BackToBill />
       <section className="mx-auto flex max-w-6xl flex-col gap-4 px-4 pt-2">
         <div className="ticket">
@@ -75,39 +78,24 @@ function SeriePage() {
           </div>
         </div>
         <Player id={`${id}-${t}-${e}`} title={title} src={seriesPlayUrl(id, t, e, h)} />
-        <form
-          className="flex flex-wrap items-end gap-3"
-          onSubmit={(event) => {
-            event.preventDefault();
-            void navigate({
-              search: { t: clamp(season), e: clamp(episode), n, h },
-              replace: true,
-              resetScroll: false,
-            });
-          }}
-        >
-          <label className="text-sm text-muted">
+        <div className="flex flex-wrap items-end gap-4">
+          <div className="text-sm text-muted">
             Temporada
-            <input
-              value={season}
-              onChange={(event) => setSeason(event.target.value)}
-              inputMode="numeric"
-              className="num"
-            />
-          </label>
-          <label className="text-sm text-muted">
+            <div className="stepper mt-1">
+              <button type="button" aria-label="Temporada anterior" onClick={() => void navigate({ search: { t: clamp(t - 1), e, n, h }, replace: true, resetScroll: false })}>−</button>
+              <b>{t}</b>
+              <button type="button" aria-label="Próxima temporada" onClick={() => void navigate({ search: { t: clamp(t + 1), e, n, h }, replace: true, resetScroll: false })}>+</button>
+            </div>
+          </div>
+          <div className="text-sm text-muted">
             Episódio
-            <input
-              value={episode}
-              onChange={(event) => setEpisode(event.target.value)}
-              inputMode="numeric"
-              className="num"
-            />
-          </label>
-          <button type="submit" className="tap h-11 rounded-full bg-stamp px-5 font-mono text-xs font-medium tracking-wide text-stamp-ink uppercase">
-            Abrir episódio
-          </button>
-        </form>
+            <div className="stepper mt-1">
+              <button type="button" aria-label="Episódio anterior" onClick={() => void navigate({ search: { t, e: clamp(e - 1), n, h }, replace: true, resetScroll: false })}>−</button>
+              <b>{e}</b>
+              <button type="button" aria-label="Próximo episódio" onClick={() => void navigate({ search: { t, e: clamp(e + 1), n, h }, replace: true, resetScroll: false })}>+</button>
+            </div>
+          </div>
+        </div>
       </section>
     </main>
   );

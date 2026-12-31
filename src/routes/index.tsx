@@ -3,9 +3,9 @@ import { useEffect, useState } from "react";
 import { CatalogCard } from "@/components/catalog-card";
 import { MovieCard } from "@/components/movie-card";
 import { Session } from "@/components/session";
-import { ABAS, abaLabel, isAba, type Aba, type CatalogItem } from "@/lib/catalog";
+import { isAba, readLast, type Aba, type CatalogItem, type LastSession } from "@/lib/catalog";
 import { browseCatalog } from "@/lib/catalog.functions";
-import { MOVIES, OPENING_ID, findMovie, isEmbedId } from "@/lib/movies";
+import { MOVIES, OPENING_ID, findMovie, isEmbedId, posterUrl } from "@/lib/movies";
 
 export const Route = createFileRoute("/")({
   validateSearch: (search: Record<string, unknown>): { q: string; aba: Aba } => ({
@@ -22,7 +22,6 @@ export const Route = createFileRoute("/")({
 
 function Home() {
   const { q, aba } = Route.useSearch();
-  const navigate = Route.useNavigate();
   const first = Route.useLoaderData();
   const queryKey = `${aba}|${q}|${first.total}|${first.error ?? ""}`;
   const [pack, setPack] = useState<{ key: string; extra: CatalogItem[]; page: number }>({
@@ -37,21 +36,20 @@ function Home() {
   const page = pack.key === queryKey ? pack.page : first.page;
   const opening = findMovie(String(OPENING_ID))!;
   const [loading, setLoading] = useState(false);
-  const [lastId, setLastId] = useState<string | null>(null);
+  const [last, setLast] = useState<LastSession | null>(null);
   const items = [...first.items, ...extra];
   const searching = q.trim().length >= 2;
   const typing = q.trim().length === 1;
   const typedId = isEmbedId(q.trim()) ? q.trim() : null;
 
   useEffect(() => {
-    setLastId(localStorage.getItem("nocturna:last"));
+    setLast(readLast());
   }, []);
 
-  const lastRaw = lastId ?? "";
-  const lastIsSerie = lastRaw.startsWith("s:");
-  const lastPlayId = lastIsSerie ? lastRaw.slice(2) : lastRaw.replace(/^m:/, "");
-  const lastMovie = findMovie(lastPlayId);
-  const showContinue = lastPlayId && lastPlayId !== String(OPENING_ID);
+  const known = last ? findMovie(last.id) : undefined;
+  const resumeTitle = last?.title || known?.title || last?.id || "";
+  const resumePoster = last?.poster || (known ? posterUrl(known.poster) : "");
+  const showContinue = Boolean(last && last.id !== String(OPENING_ID));
   const totalLabel = new Intl.NumberFormat("pt-BR").format(first.total);
 
   async function loadMore() {
@@ -76,26 +74,28 @@ function Home() {
         <Session movie={opening} id={String(opening.tmdbId)} kicker="Sessão de abertura" />
       )}
 
-      {showContinue && !searching && (
+      {showContinue && last && !searching && (
         <div className="mx-auto max-w-6xl px-4 pt-4">
-          {lastIsSerie ? (
+          {last.media === "tv" ? (
             <Link
               to="/serie/$id"
-              params={{ id: lastPlayId }}
-              search={{ t: 1, e: 1, n: lastMovie?.title ?? "", h: "myembed.shop" }}
-              className="link-row"
+              params={{ id: last.id }}
+              search={{ t: last.season, e: last.episode, n: resumeTitle, h: last.host }}
+              className="resume"
             >
-              <span>Continuar sessão</span>
-              <span className="truncate pl-3 text-muted">{lastMovie?.title ?? lastPlayId}</span>
+              {resumePoster ? <img src={resumePoster} alt="" /> : <span className="ph" />}
+              <span className="min-w-0">
+                <small>Continuar</small>
+                <strong className="truncate">{resumeTitle}</strong>
+              </span>
             </Link>
           ) : (
-            <Link
-              to="/filme/$id"
-              params={{ id: lastPlayId }}
-              className="link-row"
-            >
-              <span>Continuar sessão</span>
-              <span className="truncate pl-3 text-muted">{lastMovie?.title ?? lastPlayId}</span>
+            <Link to="/filme/$id" params={{ id: last.id }} className="resume">
+              {resumePoster ? <img src={resumePoster} alt="" /> : <span className="ph" />}
+              <span className="min-w-0">
+                <small>Continuar</small>
+                <strong className="truncate">{resumeTitle}</strong>
+              </span>
             </Link>
           )}
         </div>
@@ -107,25 +107,6 @@ function Home() {
             {searching ? "Resultados" : "Em cartaz"}
           </h2>
           <p className="font-mono text-xs text-stamp tabular-nums">{first.error ? "—" : totalLabel}</p>
-        </div>
-        <div className="chip-row mb-5" role="tablist" aria-label="Tipo de catálogo">
-          {ABAS.map((tab) => {
-            const active = tab === aba;
-            return (
-              <button
-                key={tab}
-                type="button"
-                role="tab"
-                aria-selected={active}
-                onClick={() => {
-                  void navigate({ search: { q, aba: tab }, replace: true, resetScroll: false });
-                }}
-                className={active ? "tab tab-on" : "tab"}
-              >
-                {abaLabel(tab)}
-              </button>
-            );
-          })}
         </div>
 
         {searching && (
@@ -167,7 +148,17 @@ function Home() {
                 <CatalogCard key={`${item.media}-${item.id}-${item.title}`} item={item} />
               ))}
             </div>
-            {page < first.totalPages && (
+            {loading && (
+              <div className="mt-6 grid grid-cols-2 gap-x-3 gap-y-6 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5" aria-hidden="true">
+                {Array.from({ length: 4 }, (_, index) => (
+                  <div key={index}>
+                    <div className="poster-ratio sk" />
+                    <div className="sk mt-2 h-4 w-3/4" />
+                  </div>
+                ))}
+              </div>
+            )}
+              {page < first.totalPages && (
               <button
                 type="button"
                 onClick={() => void loadMore()}

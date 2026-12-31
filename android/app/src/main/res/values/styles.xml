@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="bg">#100E0C</color>
-    <color name="stamp">#E23B2F</color>
+    <color name="bg">#050806</color>
+    <color name="stamp">#3DFF8A</color>
     <style name="AppTheme" parent="Theme.AppCompat.NoActionBar">
         <item name="android:windowBackground">@color/bg</item>
         <item name="android:statusBarColor">@color/bg</item>

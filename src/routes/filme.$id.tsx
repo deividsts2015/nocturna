@@ -2,7 +2,8 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { MovieCard } from "@/components/movie-card";
 import { BackToBill, Session } from "@/components/session";
-import { findMovie, isEmbedId, relatedMovies } from "@/lib/movies";
+import { readLast, saveLast } from "@/lib/catalog";
+import { findMovie, isEmbedId, posterUrl, relatedMovies } from "@/lib/movies";
 
 export const Route = createFileRoute("/filme/$id")({
   head: ({ params }) => {
@@ -18,7 +19,18 @@ function FilmPage() {
   const movie = findMovie(id);
 
   useEffect(() => {
-    if (isEmbedId(id)) localStorage.setItem("nocturna:last", id);
+    if (!isEmbedId(id)) return;
+    const known = findMovie(id);
+    const previous = readLast();
+    saveLast({
+      id,
+      media: "movie",
+      title: known?.title || (previous?.id === id ? previous.title : ""),
+      poster: known ? posterUrl(known.poster) : previous?.id === id ? previous.poster : "",
+      host: "myembed.shop",
+      season: 1,
+      episode: 1,
+    });
   }, [id]);
 
   if (!isEmbedId(id)) {
@@ -35,7 +47,7 @@ function FilmPage() {
   const related = movie ? relatedMovies(movie) : [];
 
   return (
-    <main className="pb-4">
+    <main className="view-in pb-4">
       <BackToBill />
       <Session movie={movie} id={movie ? String(movie.tmdbId) : id} kicker="Em sessão" />
       {related.length > 0 && (

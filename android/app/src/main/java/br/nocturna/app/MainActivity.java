@@ -28,7 +28,7 @@ public class MainActivity extends AppCompatActivity {
         settings.setDomStorageEnabled(true);
         settings.setMediaPlaybackRequiresUserGesture(false);
         settings.setAllowFileAccess(false);
-        webView.setBackgroundColor(0xFF100E0C);
+        webView.setBackgroundColor(0xFF050806);
         webView.addJavascriptInterface(new CatalogBridge(), "NocturnaNative");
         webView.setWebChromeClient(new WebChromeClient());
         webView.setWebViewClient(new WebViewClient() {

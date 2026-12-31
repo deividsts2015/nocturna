@@ -25,6 +25,7 @@
     margin: 0;
     min-height: 100vh;
     overflow-x: hidden;
+    padding-bottom: calc(4.75rem + env(safe-area-inset-bottom));
     font-family: var(--font-sans);
     background:
       radial-gradient(ellipse 80% 40% at 50% -10%, color-mix(in srgb, var(--color-stamp) 16%, transparent), transparent 60%),
@@ -330,6 +331,143 @@
   box-shadow: 0 0 16px color-mix(in srgb, var(--color-stamp) 25%, transparent);
 }
 
+.dock {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 40;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.25rem;
+  border-top: 1px solid var(--color-line);
+  background: color-mix(in srgb, var(--color-bg) 92%, transparent);
+  padding: 0.35rem 0.35rem calc(0.35rem + env(safe-area-inset-bottom));
+  backdrop-filter: blur(12px);
+}
+
+.dock a {
+  display: grid;
+  height: 3rem;
+  place-items: center;
+  border-radius: 0.85rem;
+  color: var(--color-muted);
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.dock a[aria-current="page"] {
+  background: var(--color-stamp);
+  color: var(--color-stamp-ink);
+  box-shadow: 0 0 16px color-mix(in srgb, var(--color-stamp) 35%, transparent);
+}
+
+.resume {
+  display: flex;
+  min-height: 4.5rem;
+  align-items: center;
+  gap: 0.75rem;
+  border-radius: 1rem;
+  border: 1px solid var(--color-line);
+  background: var(--color-surface);
+  padding: 0.45rem;
+  color: var(--color-fg);
+}
+
+.resume img,
+.resume .ph {
+  width: 2.6rem;
+  height: 3.6rem;
+  flex-shrink: 0;
+  border-radius: 0.55rem;
+  object-fit: cover;
+  background: var(--color-raised);
+}
+
+.resume small {
+  display: block;
+  color: var(--color-stamp);
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.resume strong {
+  display: block;
+  margin-top: 0.15rem;
+  font-weight: 600;
+}
+
+.stepper {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.stepper button,
+.icon-btn {
+  display: grid;
+  width: 2.75rem;
+  height: 2.75rem;
+  place-items: center;
+  border: 1px solid var(--color-line);
+  border-radius: 999px;
+  background: var(--color-surface);
+  color: var(--color-stamp);
+  font-size: 1.25rem;
+}
+
+.stepper b {
+  min-width: 1.5rem;
+  text-align: center;
+  font-family: var(--font-mono);
+  font-weight: 500;
+}
+
+.sk {
+  border-radius: 1rem;
+  background: linear-gradient(100deg, var(--color-raised) 20%, color-mix(in srgb, var(--color-stamp) 16%, var(--color-raised)) 40%, var(--color-raised) 60%);
+  background-size: 200% 100%;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .sk {
+    animation: nocturna-shimmer 1.2s ease-in-out infinite;
+  }
+}
+
+@keyframes nocturna-shimmer {
+  from { background-position: 100% 0; }
+  to { background-position: -100% 0; }
+}
+
+.view-in {
+  animation: nocturna-sheet 220ms ease;
+}
+
+@keyframes nocturna-sheet {
+  from {
+    opacity: 0;
+    transform: translateX(18px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes nocturna-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.poster-img {
+  animation: nocturna-fade 280ms ease both;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .poster-img,
   .frame,
@@ -338,8 +476,11 @@
   .play-pill,
   .screen-start,
   .link-row,
-  .field {
+  .field,
+  .view-in,
+  .sk {
     transition: none;
+    animation: none;
   }
   .frame:hover,
   .frame:focus-visible,

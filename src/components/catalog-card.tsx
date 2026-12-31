@@ -1,5 +1,17 @@
 import { Link } from "@tanstack/react-router";
-import type { CatalogItem } from "@/lib/catalog";
+import { saveLast, type CatalogItem } from "@/lib/catalog";
+
+function remember(item: CatalogItem) {
+  saveLast({
+    id: item.id,
+    media: item.media,
+    title: item.title,
+    poster: item.poster ?? "",
+    host: item.host,
+    season: 1,
+    episode: 1,
+  });
+}
 
 export function CatalogCard({ item }: { item: CatalogItem }) {
   const rating = item.rating !== null ? item.rating.toFixed(1).replace(".", ",") : null;
@@ -32,6 +44,7 @@ export function CatalogCard({ item }: { item: CatalogItem }) {
         params={{ id: item.id }}
         search={{ t: 1, e: 1, n: item.title, h: item.host }}
         className="frame group block min-w-0"
+        onClick={() => remember(item)}
       >
         {inner}
       </Link>
@@ -39,7 +52,8 @@ export function CatalogCard({ item }: { item: CatalogItem }) {
   }
 
   return (
-    <Link to="/filme/$id" params={{ id: item.id }} className="frame group block min-w-0">
+    <Link to="/filme/$id" params={{ id: item.id }} className="frame group block min-w-0"
+        onClick={() => remember(item)}>
       {inner}
     </Link>
   );

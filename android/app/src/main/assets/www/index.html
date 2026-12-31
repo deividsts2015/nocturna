@@ -99,24 +99,67 @@
     .ep input { display: block; margin-top: 4px; width: 88px; height: 44px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); padding: 0 12px; font-family: var(--mono); caret-color: var(--stamp); }
     .back { height: 44px; border: 0; background: none; color: var(--muted); padding: 0; margin-bottom: 8px; font-family: var(--mono); }
     .hidden { display: none !important; }
+    .icon { width: 44px; height: 44px; margin-left: auto; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--stamp); display: grid; place-items: center; }
+    .seek { display: flex; gap: 8px; align-items: center; }
+    .seek input { flex: 1; }
+    .seek button { height: 44px; border: 0; background: none; color: var(--stamp); font-family: var(--mono); font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; }
+    .dock {
+      position: fixed; right: 0; bottom: 0; left: 0; z-index: 6;
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px;
+      padding: 6px 6px calc(6px + env(safe-area-inset-bottom));
+      background: color-mix(in srgb, var(--bg) 92%, transparent);
+      border-top: 1px solid var(--line);
+    }
+    .dock button { height: 48px; border: 0; border-radius: 14px; background: transparent; color: var(--muted); font-family: var(--mono); font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; }
+    .dock button[aria-selected="true"] { background: var(--stamp); color: var(--ink); }
+    body { padding-bottom: 76px; }
+    .resume { display: flex; align-items: center; gap: 12px; width: 100%; margin-bottom: 16px; padding: 6px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); text-align: left; }
+    .resume img, .resume .ph { width: 42px; height: 58px; border-radius: 8px; object-fit: cover; background: var(--raised); }
+    .resume small { display: block; color: var(--stamp); font-family: var(--mono); font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; }
+    .resume strong { display: block; margin-top: 2px; font-size: 16px; }
+    .sk { background: linear-gradient(100deg, var(--raised), color-mix(in srgb, var(--stamp) 18%, var(--raised)), var(--raised)); background-size: 200% 100%; }
+    .skline { height: 12px; margin-top: 8px; width: 70%; border-radius: 999px; }
+    .stepper { display: flex; align-items: center; gap: 6px; }
+    .stepper button { width: 44px; height: 44px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--stamp); font-size: 22px; }
+    .stepper b { min-width: 24px; text-align: center; font-family: var(--mono); }
+    main.enter { animation: sheet 220ms ease; }
+    @keyframes sheet { from { opacity: 0; transform: translateX(18px); } to { opacity: 1; transform: none; } }
+    .poster img { animation: fade 280ms ease; }
+    @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
   </style>
 </head>
 <body>
   <header>
-    <div class="bar">
+    <div class="bar" id="bar">
       <button class="brand" id="home" type="button" aria-label="Nocturna, início">
         <strong>NOCTURNA</strong>
         <span>Sessões</span>
       </button>
-      <label class="search">
-        <span class="sr" style="position:absolute;width:1px;height:1px;overflow:hidden">Buscar</span>
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#3dff8a" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
-        <input id="q" type="search" placeholder="filme, série, anime…" enterkeyhint="search" />
-      </label>
+      <button class="icon" id="find" type="button" aria-label="Buscar">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+      </button>
     </div>
-    <p class="signal"><i></i><span>link ativo</span><b>/</b><span id="signal">filmes</span></p>
+    <form class="bar seek hidden" id="seek">
+      <input id="q" type="search" placeholder="filme, série, anime…" enterkeyhint="search" />
+      <button id="close" type="button">Fechar</button>
+    </form>
   </header>
-  <main id="app"><p class="note" style="padding:16px">Carregando o cartaz…</p></main>
+  <main id="app">
+    <div class="grid">
+      <div class="card"><div class="poster sk"></div><div class="sk skline"></div></div>
+      <div class="card"><div class="poster sk"></div><div class="sk skline"></div></div>
+      <div class="card"><div class="poster sk"></div><div class="sk skline"></div></div>
+      <div class="card"><div class="poster sk"></div><div class="sk skline"></div></div>
+      <div class="card"><div class="poster sk"></div><div class="sk skline"></div></div>
+      <div class="card"><div class="poster sk"></div><div class="sk skline"></div></div>
+    </div>
+  </main>
+  <nav class="dock" id="dock" aria-label="Catálogo">
+    <button type="button" data-dock="movie" aria-selected="true">Filmes</button>
+    <button type="button" data-dock="tv">Séries</button>
+    <button type="button" data-dock="anime">Animes</button>
+    <button type="button" data-dock="dorama">Doramas</button>
+  </nav>
   <script>
     const ABAS = [
       ["movie", "Filmes"],
@@ -193,59 +236,112 @@
       return `https://${item.host}/filme/${encodeURIComponent(item.id)}`;
     }
 
-    function openItem(item) {
+    function persist(item) {
+      localStorage.setItem("nocturna:last", JSON.stringify({
+        id: item.id,
+        title: item.title || "",
+        media: item.media,
+        host: item.host || "myembed.shop",
+        badge: item.badge || "",
+        poster: item.poster || "",
+        season: state.season,
+        episode: state.episode,
+      }));
+    }
+
+    function openItem(item, keep) {
       state.view = "watch";
       state.current = item;
       state.playing = false;
-      state.season = 1;
-      state.episode = 1;
-      localStorage.setItem("nocturna:last", JSON.stringify({ id: item.id, title: item.title, media: item.media, host: item.host, badge: item.badge }));
+      if (!keep) {
+        state.season = 1;
+        state.episode = 1;
+      }
+      persist(item);
       render();
       window.scrollTo(0, 0);
     }
 
+    function lastSession() {
+      try {
+        const data = JSON.parse(localStorage.getItem("nocturna:last") || "null");
+        if (!data || !data.id || data.id === "550") return null;
+        return data;
+      } catch (error) {
+        return null;
+      }
+    }
+
+    function skeletons() {
+      return `<div class="grid">${Array.from({ length: 6 }, () => `<div class="card"><div class="poster sk"></div><div class="sk skline"></div></div>`).join("")}</div>`;
+    }
+
+    function paint(html) {
+      app.innerHTML = html;
+      app.classList.remove("enter");
+      void app.offsetWidth;
+      app.classList.add("enter");
+    }
+
     function render() {
-      const signal = document.getElementById("signal");
-      if (signal) signal.textContent = state.aba === "movie" ? "filmes" : state.aba === "tv" ? "séries" : state.aba;
+      document.querySelectorAll("[data-dock]").forEach((button) => {
+        button.setAttribute("aria-selected", button.getAttribute("data-dock") === state.aba ? "true" : "false");
+      });
       if (state.view === "watch" && state.current) return renderWatch();
       const searching = state.q.trim().length >= 2;
+      const last = searching ? null : lastSession();
       const cards = state.items.map((item, index) => `
         <button class="card" type="button" data-i="${index}">
           <div class="poster">
-            ${item.poster ? `<img src="${item.poster}" alt="" />` : `<span class="meta" style="position:absolute;inset:0;display:grid;place-items:center">Sem pôster</span>`}
-            <span class="badge">${item.badge}</span>
+            ${item.poster ? `<img src="${escapeHtml(item.poster)}" alt="" />` : `<span class="meta" style="position:absolute;inset:0;display:grid;place-items:center">Sem pôster</span>`}
+            <span class="badge">${escapeHtml(item.badge)}</span>
           </div>
           <p class="title">${escapeHtml(item.title)}</p>
           <p class="meta">${item.year || "—"}${item.rating ? " · " + item.rating : ""}</p>
         </button>`).join("");
-      app.innerHTML = `
+      const grid = state.error
+        ? `<p class="empty">${state.error}</p>`
+        : state.items.length === 0 && state.loading
+          ? skeletons()
+          : state.items.length === 0
+            ? `<p class="empty">Nada com esse nome.</p>`
+            : `<div class="grid">${cards}</div>${state.loading ? skeletons() : ""}`;
+      paint(`
+        ${last ? `<button class="resume" id="resume" type="button">${last.poster ? `<img src="${escapeHtml(last.poster)}" alt="" />` : `<span class="ph"></span>`}<span><small>Continuar</small><strong>${escapeHtml(last.title || last.id)}</strong></span></button>` : ""}
         ${searching ? "" : `<button class="open" id="opening" type="button">Sessão de abertura · Clube da Luta</button>`}
         <div class="row"><h2>${searching ? "Resultados" : "Em cartaz"}</h2><p class="count">${state.error ? "—" : state.total.toLocaleString("pt-BR")}</p></div>
         ${searching ? `<p class="note">Busca por “${escapeHtml(state.q.trim())}”</p>` : ""}
-        <div class="tabs" role="tablist">
-          ${ABAS.map(([id, label]) => `<button class="tab" type="button" role="tab" data-aba="${id}" aria-selected="${state.aba === id}">${label}</button>`).join("")}
-        </div>
-        ${state.error ? `<p class="empty">${state.error}</p>` : state.items.length === 0 && !state.loading ? `<p class="empty">Nada com esse nome.</p>` : `<div class="grid">${cards}</div>`}
+        ${grid}
         ${state.page < state.pages ? `<button class="more" id="more" type="button">${state.loading ? "Carregando…" : "Carregar mais · " + state.page + " de " + state.pages}</button>` : ""}
-      `;
-      app.querySelectorAll("[data-aba]").forEach((button) => button.onclick = () => {
-        state.aba = button.dataset.aba;
-        load(true);
-      });
+      `);
       app.querySelectorAll("[data-i]").forEach((button) => button.onclick = () => openItem(state.items[Number(button.dataset.i)]));
       const more = document.getElementById("more");
       if (more) more.onclick = () => { if (!state.loading) { state.page += 1; load(false); } };
       const opening = document.getElementById("opening");
       if (opening) opening.onclick = () => openItem({ id: "550", title: "Clube da Luta", badge: "Filme", media: "movie", host: "myembed.shop", year: "1999", rating: "8,4", poster: "" });
+      const resume = document.getElementById("resume");
+      if (resume && last) resume.onclick = () => {
+        state.season = clamp(last.season || 1);
+        state.episode = clamp(last.episode || 1);
+        openItem(last, true);
+      };
+    }
+
+    function bump(which, delta) {
+      if (which === "season") state.season = clamp(state.season + delta);
+      else state.episode = clamp(state.episode + delta);
+      state.playing = false;
+      if (state.current) persist(state.current);
+      renderWatch();
     }
 
     function renderWatch() {
       const item = state.current;
-      app.innerHTML = `
+      paint(`
         <button class="back" id="back" type="button">← Cartaz</button>
         <article class="ticket">
           <div class="ticket-main">
-            <p class="kicker">${item.badge}</p>
+            <p class="kicker">${escapeHtml(item.badge)}</p>
             <h1>${escapeHtml(item.title)}</h1>
             <p class="meta">${item.media === "tv" ? "Temporada " + state.season + " · Episódio " + state.episode : item.year || ""}</p>
           </div>
@@ -256,23 +352,31 @@
             : `<button class="play" id="play" type="button"><span>Assistir sessão</span></button>`}
         </div>
         ${item.media === "tv" ? `
-          <form class="ep" id="ep">
-            <label>Temporada<input id="season" inputmode="numeric" value="${state.season}" /></label>
-            <label>Episódio<input id="episode" inputmode="numeric" value="${state.episode}" /></label>
-            <button class="go" type="submit">Abrir episódio</button>
-          </form>` : ""}
-      `;
+          <div class="ep">
+            <div>
+              <span>Temporada</span>
+              <div class="stepper">
+                <button type="button" data-dir="season" data-d="-1" aria-label="Temporada anterior">−</button>
+                <b>${state.season}</b>
+                <button type="button" data-dir="season" data-d="1" aria-label="Próxima temporada">+</button>
+              </div>
+            </div>
+            <div>
+              <span>Episódio</span>
+              <div class="stepper">
+                <button type="button" data-dir="episode" data-d="-1" aria-label="Episódio anterior">−</button>
+                <b>${state.episode}</b>
+                <button type="button" data-dir="episode" data-d="1" aria-label="Próximo episódio">+</button>
+              </div>
+            </div>
+          </div>` : ""}
+      `);
       document.getElementById("back").onclick = home;
       const play = document.getElementById("play");
       if (play) play.onclick = () => { state.playing = true; renderWatch(); };
-      const form = document.getElementById("ep");
-      if (form) form.onsubmit = (event) => {
-        event.preventDefault();
-        state.season = clamp(document.getElementById("season").value);
-        state.episode = clamp(document.getElementById("episode").value);
-        state.playing = false;
-        renderWatch();
-      };
+      app.querySelectorAll("[data-dir]").forEach((button) => {
+        button.onclick = () => bump(button.getAttribute("data-dir"), Number(button.getAttribute("data-d")));
+      });
     }
 
     function clamp(value) {
@@ -297,11 +401,42 @@
     }
 
     window.handleBack = function () {
+      if (!document.getElementById("seek").classList.contains("hidden")) {
+        closeSearch();
+        return true;
+      }
       if (state.view === "watch") { home(); return true; }
       return false;
     };
 
-    document.getElementById("home").onclick = () => { input.value = ""; state.q = ""; home(); load(true); };
+    function closeSearch() {
+      input.value = "";
+      state.q = "";
+      document.getElementById("seek").classList.add("hidden");
+      document.getElementById("bar").classList.remove("hidden");
+      state.view = "home";
+      load(true);
+    }
+
+    document.getElementById("home").onclick = () => { closeSearch(); };
+    document.getElementById("find").onclick = () => {
+      document.getElementById("bar").classList.add("hidden");
+      document.getElementById("seek").classList.remove("hidden");
+      input.focus();
+    };
+    document.getElementById("close").onclick = () => closeSearch();
+    document.getElementById("seek").onsubmit = (event) => { event.preventDefault(); input.blur(); };
+    document.querySelectorAll("[data-dock]").forEach((button) => {
+      button.onclick = () => {
+        state.aba = button.getAttribute("data-dock");
+        state.view = "home";
+        state.q = "";
+        input.value = "";
+        document.getElementById("seek").classList.add("hidden");
+        document.getElementById("bar").classList.remove("hidden");
+        load(true);
+      };
+    });
     input.oninput = () => {
       state.q = input.value;
       clearTimeout(timer);
