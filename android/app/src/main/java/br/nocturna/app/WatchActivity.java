@@ -16,6 +16,8 @@ import androidx.appcompat.app.AppCompatActivity;
 
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.List;
 
 public class WatchActivity extends AppCompatActivity {
     private Title title;
@@ -23,6 +25,9 @@ public class WatchActivity extends AppCompatActivity {
     private int episode = 1;
     private boolean playing;
     private WebView player;
+    private final List<String> urls = new ArrayList<>();
+    private int urlIndex;
+    private int checked = -1;
 
     public static Intent intent(Context context, Title title, int season, int episode) {
         Intent intent = new Intent(context, WatchActivity.class);
@@ -74,6 +79,27 @@ public class WatchActivity extends AppCompatActivity {
                 String host = request.getUrl().getHost();
                 return host != null && host.contains("investidor");
             }
+
+            @Override
+            public void onPageFinished(WebView view, String url) {
+                if (urlIndex >= urls.size() || !url.startsWith(urls.get(urlIndex))) return;
+                if (checked == urlIndex) return;
+                int ticket = urlIndex;
+                checked = ticket;
+                view.postDelayed(() -> {
+                    if (player == null || ticket != urlIndex) return;
+                    player.evaluateJavascript(
+                            "(function(){var t=((document.body&&document.body.innerText)||'').toLowerCase();return t.indexOf('media not found')>=0||t.indexOf('video not found')>=0;})()",
+                            result -> {
+                                if ("true".equals(result)) nextPlayer();
+                            });
+                }, 1600);
+            }
+
+            @Override
+            public void onReceivedHttpError(WebView view, WebResourceRequest request, android.webkit.WebResourceResponse errorResponse) {
+                if (request.isForMainFrame() && errorResponse.getStatusCode() >= 400) nextPlayer();
+            }
         });
         player.setBackgroundColor(0xFF050806);
 
@@ -113,27 +139,44 @@ public class WatchActivity extends AppCompatActivity {
     }
 
     private void play() {
-        String url = playUrl();
-        if (url == null) return;
+        urls.clear();
+        urls.addAll(candidates());
+        urlIndex = 0;
+        checked = -1;
+        if (urls.isEmpty()) return;
         playing = true;
         player.setVisibility(View.VISIBLE);
         findViewById(R.id.play).setVisibility(View.GONE);
-        player.loadUrl(url);
+        player.loadUrl(urls.get(0));
         Last.save(this, title, season, episode);
+    }
+
+    private void nextPlayer() {
+        int next = urlIndex + 1;
+        if (next >= urls.size() || player == null) return;
+        urlIndex = next;
+        checked = -1;
+        player.loadUrl(urls.get(urlIndex));
+    }
+
+    private List<String> candidates() {
+        String id = URLEncoder.encode(title.id == null ? "" : title.id, StandardCharsets.UTF_8);
+        List<String> list = new ArrayList<>();
+        if ("tv".equals(title.media)) {
+            if (id.matches("\\d+")) list.add("https://vidlink.pro/tv/" + id + "/" + season + "/" + episode);
+            list.add("https://vidsrc.buzz/embed/tv/" + id + "/" + season + "/" + episode);
+            if (!id.matches("\\d+")) list.add("https://vidlink.pro/tv/" + id + "/" + season + "/" + episode);
+        } else {
+            list.add("https://vidlink.pro/movie/" + id);
+            list.add("https://vidsrc.buzz/embed/movie/" + id);
+        }
+        return list;
     }
 
     private void hidePlayer() {
         player.setVisibility(View.GONE);
         findViewById(R.id.play).setVisibility(View.VISIBLE);
         player.loadUrl("about:blank");
-    }
-
-    private String playUrl() {
-        String id = URLEncoder.encode(title.id == null ? "" : title.id, StandardCharsets.UTF_8);
-        if ("tv".equals(title.media)) {
-            return "https://vidsrc.sh/embed/tv/" + id + "/" + season + "/" + episode;
-        }
-        return "https://vidsrc.sh/embed/movie/" + id;
     }
 
     private static String safeHost(String host) {

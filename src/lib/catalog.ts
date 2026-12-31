@@ -51,7 +51,7 @@ export function safeEmbedUrl(raw: string | null | undefined): string | null {
 }
 
 export function moviePlayUrl(id: string, _host: CatalogItem["host"] = "myembed.shop"): string {
-  return `https://vidsrc.sh/embed/movie/${encodeURIComponent(id)}`;
+  return `https://vidlink.pro/movie/${encodeURIComponent(id)}`;
 }
 
 export function seriesPlayUrl(
@@ -62,7 +62,7 @@ export function seriesPlayUrl(
 ): string {
   const s = Math.min(99, Math.max(1, Math.trunc(season) || 1));
   const e = Math.min(99, Math.max(1, Math.trunc(episode) || 1));
-  return `https://vidsrc.sh/embed/tv/${encodeURIComponent(id)}/${s}/${e}`;
+  return `https://vidlink.pro/tv/${encodeURIComponent(id)}/${s}/${e}`;
 }
 
 export type LastSession = {

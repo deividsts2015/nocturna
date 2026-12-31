@@ -47,12 +47,21 @@ public final class Catalog {
         JSONObject external = row.optJSONObject("external_ids");
         if (tmdb == null && external != null) tmdb = text(external, "tmdb");
         if (imdb == null && external != null) imdb = text(external, "imdb");
-        String id = tmdb != null && tmdb.matches("\\d+") ? tmdb : imdb != null && imdb.matches("tt\\d+") ? imdb : "";
-        if (id.isEmpty()) return null;
+        String embed = row.optString("embed", "");
+        String fromEmbed = idFromEmbed(embed);
         boolean anime = row.optBoolean("is_anime") || "anime".equals(aba);
         boolean dorama = row.optBoolean("is_dorama") || "dorama".equals(aba);
         boolean tv = "tv".equals(row.optString("type")) || !"movie".equals(aba);
         String badge = dorama ? "Dorama" : anime ? "Anime" : tv ? "Série" : "Filme";
+        boolean movie = "Filme".equals(badge);
+        String id = movie && fromEmbed != null
+                ? fromEmbed
+                : tmdb != null && tmdb.matches("\\d+")
+                ? tmdb
+                : imdb != null && imdb.matches("tt\\d+")
+                ? imdb
+                : fromEmbed == null ? "" : fromEmbed;
+        if (id.isEmpty()) return null;
         String poster = "";
         JSONObject images = row.optJSONObject("images");
         if (images != null) {
@@ -60,7 +69,6 @@ public final class Catalog {
             if (path.startsWith("/")) poster = "https://image.tmdb.org/t/p/w342" + path;
         }
         String host = "myembed.shop";
-        String embed = row.optString("embed", "");
         if (embed.contains("myembed.biz")) host = "myembed.biz";
         String year = row.optString("release_date", "");
         if (year.length() >= 4) year = year.substring(0, 4);
@@ -86,6 +94,15 @@ public final class Catalog {
             if (!text.isEmpty()) return text;
         }
         return "Sem título";
+    }
+
+    private static String idFromEmbed(String embed) {
+        int slash = embed.lastIndexOf('/');
+        if (slash < 0 || slash == embed.length() - 1) return null;
+        String tail = embed.substring(slash + 1);
+        int query = tail.indexOf('?');
+        if (query >= 0) tail = tail.substring(0, query);
+        return tail.matches("tt\\d+") || tail.matches("\\d+") ? tail : null;
     }
 
     private static String text(JSONObject object, String key) {

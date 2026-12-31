@@ -44,12 +44,14 @@ function asItem(raw: unknown, aba: Aba): CatalogItem | null {
   if (row.is_adult === true) return null;
   const tmdb = row.tmdb_id ?? (row.external_ids as { tmdb?: unknown } | undefined)?.tmdb;
   const imdb = row.imdb_id ?? (row.external_ids as { imdb?: unknown } | undefined)?.imdb;
-  const id =
-    typeof tmdb === "number" || (typeof tmdb === "string" && /^\d+$/.test(tmdb))
-      ? String(tmdb)
-      : typeof imdb === "string" && /^tt\d+$/.test(imdb)
-        ? imdb
-        : "";
+  const tmdbId =
+    typeof tmdb === "number" || (typeof tmdb === "string" && /^\d+$/.test(tmdb)) ? String(tmdb) : "";
+  const imdbId = typeof imdb === "string" && /^tt\d+$/.test(imdb) ? imdb : "";
+  const embed = typeof row.embed === "string" ? row.embed : "";
+  const fromEmbed = embed.split("/").pop()?.split("?")[0] ?? "";
+  const embedId = /^(tt\d+|\d+)$/.test(fromEmbed) ? fromEmbed : "";
+  const movie = !(row.type === "tv" || aba !== "filmes");
+  const id = (movie && embedId) || tmdbId || imdbId || embedId;
   if (!id) return null;
   const media = row.type === "tv" || aba !== "filmes" ? "tv" : "movie";
   const badge =
@@ -70,7 +72,6 @@ function asItem(raw: unknown, aba: Aba): CatalogItem | null {
       ? row.release_date.slice(0, 4)
       : "";
   const vote = Number(row.vote_average);
-  const embed = typeof row.embed === "string" ? row.embed : "";
   let host: CatalogItem["host"] = "myembed.shop";
   try {
     const hostname = new URL(embed).hostname;
